@@ -13,6 +13,21 @@ const VESPA = [
 ];
 const CHECK = ["Full tank before the Palais","95 RON checked on a fuel app","Two-stroke oil (classics)","Tyres and lights checked","Wet-weather gear","Phone charged, route opened"];
 const CACHE_KEY = "vcm-rides-cache-v1";
+const SCOOTER = `<svg class="scooter" viewBox="0 0 240 150" aria-hidden="true">
+  <path class="trim" d="M164 42 l6 -1 l27 78 l-6 2 z"/>
+  <path class="paint" d="M22 112 C20 82 46 64 84 64 C108 64 121 74 117 92 L111 112 Z"/>
+  <path class="trim" d="M30 100 C40 82 60 74 86 74 L104 74 C100 78 92 80 84 80 C62 80 44 88 34 104 Z" opacity=".55"/>
+  <rect class="paint" x="100" y="103" width="60" height="11" rx="4"/>
+  <path class="paint" d="M146 114 L157 114 C168 90 172 62 170 38 L160 38 C159 64 154 90 146 108 Z"/>
+  <path class="paint" d="M168 112 C168 95 179 87 192 87 C205 87 214 96 214 110 L207 110 C207 100 200 94 192 94 C183 94 175 101 175 112 Z"/>
+  <path class="seat" d="M54 64 C54 54 63 49 78 49 L108 49 C117 49 120 57 113 62 Z"/>
+  <rect class="paint" x="150" y="28" width="34" height="13" rx="6.5"/>
+  <rect class="dark" x="136" y="30" width="18" height="6" rx="3"/>
+  <circle class="lamp" cx="185" cy="34" r="7.5"/>
+  <circle class="tyre" cx="62" cy="120" r="22"/><circle class="wall" cx="62" cy="120" r="14"/><circle class="trim" cx="62" cy="120" r="7"/>
+  <circle class="tyre" cx="192" cy="121" r="20"/><circle class="wall" cx="192" cy="121" r="12.5"/><circle class="trim" cx="192" cy="121" r="6"/>
+</svg>`;
+const appUrl = () => location.origin + location.pathname.replace(/index\.html$/,"");
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -161,11 +176,11 @@ function bindStatus(){ const b = $("#retry"); if (b) b.onclick = () => { SOURCE 
 function home(){
   document.title = "VCM Ride Book";
   const groups = [["Short","Short rides","About 5 hours, finishing out of town"],["Long","Long rides","About 7 hours, back to the Palais"]];
-  let h = `<header class="mast"><div class="badge" aria-hidden="true">VCM</div><div><h1>Ride Book</h1><p>Vespa Club of Melbourne · ${esc(CFG.season||"")}</p></div></header>
+  let h = `<header class="mast"><div class="badge" aria-hidden="true">VCM</div><div class="mast-text"><h1>Ride Book</h1><p><span>Vespa Club of Melbourne</span><span>Rides ${esc(CFG.season||"")}</span></p></div>${SCOOTER}</header>
   <p class="intro">Sealed-road rides from the Palais Theatre, St Kilda, planned around Vespa pace and fuel range. Tap a ride for the schedule, fuel stops and the route in Google Maps.</p>
   ${statusLine()}
   <div class="toolbar"><div class="seg" role="group" aria-label="Filter rides">${["all","Short","Long"].map(k=>`<button id="f-${k}" aria-pressed="${filter===k}" data-f="${k}">${k==="all"?"All":k}</button>`).join("")}</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary small install${installEvt?" show":""}" id="install" type="button">Install app</button><a class="btn ghost small" href="#help">Help</a></div></div>`;
+  <div class="actions-row"><button class="btn primary small install${installEvt?" show":""}" id="install" type="button">Install app</button><a class="btn ghost small" href="#share">Share app</a><a class="btn ghost small" href="#help">Help</a></div></div>`;
   if (SOURCE.kind==="loading") h += `<p class="empty">Loading rides…</p>`;
   else if (!RIDES.length) h += `<div class="empty"><p><b>No rides to show.</b></p><p>Check your connection, or ask a ride coordinator to check the ride sheet.</p></div>`;
   for (const [k,title,sub] of groups){
@@ -176,7 +191,7 @@ function home(){
     for (const r of list){
       const f = facts(r);
       const fs = f.fuels.length ? f.fuels.map(x=>x.place.split(",")[0]).join(", ") : "No stop needed";
-      h += `<a class="card" href="#${esc(r.id)}"><div class="code">${esc(r.code)}</div><div><h3>${esc(r.name)}</h3>
+      h += `<a class="card ${r.kind==="Long"?"long":""}" href="#${esc(r.id)}"><div class="code">${esc(r.code)}</div><div><h3>${esc(r.name)}</h3>
       <div class="meta"><span class="mono">${f.km} km</span><span>${f.startTxt} – ${f.finish}</span>${f.lunch?`<span>Lunch: ${esc(f.lunch.place.split(",")[0])}</span>`:""}<span>Fuel: ${esc(fs)}</span></div></div><div class="chev" aria-hidden="true">›</div></a>`;
     }
     h += `</div>`;
@@ -262,6 +277,35 @@ function ride(id){
   document.querySelectorAll(".check input").forEach(cb=>cb.onchange=()=>{ checks[cb.dataset.j]=cb.checked; store.set("vcm-check-"+r.id, checks); });
 }
 
+/* ---------- share ---------- */
+function share(){
+  document.title = "Share · VCM Ride Book";
+  const url = appUrl();
+  let svg = "";
+  try { const qr = qrcode(0,"M"); qr.addData(url); qr.make(); svg = qr.createSvgTag({cellSize:6, margin:0, scalable:true}); } catch(e) {}
+  $("#app").innerHTML = `
+  <div class="top"><a class="back" href="#">‹ All rides</a></div>
+  <div class="hero"><h1>Share the Ride Book</h1><p>Let another member scan this code with their phone camera, or send them the link.</p></div>
+  <div class="share-card">
+    ${svg ? `<div class="share-qr" role="img" aria-label="QR code for the Ride Book link">${svg}</div>` : `<p class="share-note">The QR code needs a connection the first time. Send the link instead.</p>`}
+    <div class="share-url" id="share-url">${esc(url)}</div>
+    <div class="share-btns">
+      ${navigator.share ? `<button class="btn primary" id="share-native" type="button">Share link</button>` : ""}
+      <button class="btn ghost" id="share-copy" type="button">Copy link</button>
+    </div>
+    <p class="copied" id="copied" role="status"></p>
+    <p class="share-note">Once it's open, tap <b>Help</b> in the app to see how to add it to the home screen.</p>
+  </div>
+  <p class="foot"><a class="linkbtn" href="#">Back to all rides</a></p>`;
+  const msg = $("#copied");
+  const sn = $("#share-native");
+  if (sn) sn.onclick = async () => { try { await navigator.share({title:"VCM Ride Book", text:"Vespa Club of Melbourne rides: schedules, fuel stops and routes.", url}); } catch(e) {} };
+  $("#share-copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(url); msg.textContent = "Link copied."; }
+    catch(e) { const r = document.createRange(); r.selectNodeContents($("#share-url")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); msg.textContent = "Link selected. Copy it from the menu."; }
+  };
+}
+
 /* ---------- help ---------- */
 function help(){
   document.title = "Help · VCM Ride Book";
@@ -275,6 +319,9 @@ function help(){
       <li><b>Android:</b> open the link in Chrome and tap <b>Install app</b> on the home page, or tap the ⋮ menu, then <b>Install app</b> or <b>Add to Home screen</b>.</li>
       <li>Once it's on your home screen it opens full screen like any other app, and still works with no signal using the rides last saved on your phone.</li>
     </ul>
+    <h2>Share it with other members</h2>
+    <p>Tap <b>Share app</b> on the home page. Other members can scan the QR code with their phone camera, or you can send them the link.</p>
+    <p><a class="btn ghost small" href="#share" style="display:inline-flex">Share app</a></p>
     <h2>On ride day</h2>
     <ul>
       <li>Open your ride and tap <b>Open route in Google Maps</b>, or scan the QR code the ride leader shows at the briefing.</li>
@@ -311,7 +358,7 @@ function route(force){
   const h = decodeURIComponent(location.hash.slice(1));
   const view = h || "home"; const changed = view !== lastView; lastView = view;
   if (!changed && !force) return;
-  if (h==="help") help(); else if (h) ride(h); else home();
+  if (h==="help") help(); else if (h==="share") share(); else if (h) ride(h); else home();
   if (changed) window.scrollTo(0,0);
 }
 window.addEventListener("hashchange", ()=>route(false));
