@@ -1,0 +1,14 @@
+{
+  "name": "VCM Ride Book",
+  "short_name": "Ride Book",
+  "description": "Vespa Club of Melbourne rides: schedules, fuel stops and routes in Google Maps.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EAF1EF",
+  "theme_color": "#C8262E",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" }
+  ]
+}
