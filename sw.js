@@ -1,7 +1,7 @@
 /* Offline support: keeps the app itself on the phone so it opens without signal.
    The ride data is fetched fresh from the Google Sheet by app.js and saved on the phone there.
    Change VERSION whenever you update the app files so phones pick up the new version. */
-const VERSION = "vcm-ridebook-v7";
+const VERSION = "vcm-ridebook-v8";
 const QR_LIB = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
 const SHELL = ["./", "index.html", "app.css", "app.js", "config.js", "rides.json", "manifest.webmanifest",
   "icons/icon-192.png", "icons/maskable-192.png", "icons/apple-touch-icon.png"];
