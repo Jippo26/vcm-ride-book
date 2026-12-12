@@ -269,9 +269,9 @@ function ride(id){
     <div><span class="label">Finish</span><b>${f.finish}</b></div>
     <div><span class="label">Distance</span><b>${f.km} km</b></div>
   </div>
-  <div class="actions"><a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">Open route in Google Maps</a>
+  <div class="actions"><a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">${/plotaroute\.com/i.test(url)?"Open route map (plotaroute)":"Open route in Google Maps"}</a>
     <button class="btn ghost" id="qr-toggle" type="button" aria-expanded="false">QR</button></div>
-  <p class="hint">Meet at ${esc(meetPlaceOf(r))}.</p>${r.eventUrl?`<p class="hint"><a class="linkbtn" href="${esc(r.eventUrl)}" target="_blank" rel="noopener">Event page on the club website</a> (sign up and latest changes)</p>`:""}
+  <p class="hint">Meet at ${esc(meetPlaceOf(r))}.</p>${/plotaroute\.com/i.test(url)?`<p class="hint">This is the club's official route map on plotaroute.com. On the map page you can follow the route with the Visorando app, or download it as a GPX file for a sat nav.</p>`:""}${r.eventUrl?`<p class="hint"><a class="linkbtn" href="${esc(r.eventUrl)}" target="_blank" rel="noopener">Event page on the club website</a> (sign up and latest changes)</p>`:""}
   <div class="qr" id="qr" hidden><div class="code-box" id="qr-code"></div><p>Hold this up at the briefing so riders can scan the route with their phone camera.</p></div>
   <section><h2>Schedule</h2><ol class="tl">${tl}</ol></section>
   <section><h2>Fuel plan</h2>${strip(r,f)}</section>
@@ -341,7 +341,7 @@ function help(){
     <p><a class="btn ghost small" href="#share" style="display:inline-flex">Share app</a></p>
     <h2>On ride day</h2>
     <ul>
-      <li>Open your ride and tap <b>Open route in Google Maps</b>, or scan the QR code the ride leader shows at the briefing.</li>
+      <li>Open your ride and tap <b>Open route in Google Maps</b> (or <b>Open route map</b> for rides with a plotaroute map), or scan the QR code the ride leader shows at the briefing.</li>
       <li>Google Maps may suggest a freeway between stops. Follow the leader and the roads in the schedule.</li>
       <li>Tick off the <b>Before you ride</b> checklist. Your ticks are saved on your own phone only.</li>
     </ul>
