@@ -48,6 +48,15 @@ const toMin = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s||""); return m ? +m[1
 const fmt = m => { if (m==null) return ""; m=((m%1440)+1440)%1440; const h=Math.floor(m/60), p=h>=12?"pm":"am"; return `${((h+11)%12)+1}:${String(m%60).padStart(2,"0")} ${p}`; };
 const fmtT = s => fmt(toMin(s));
 const dur = m => !m ? "" : m>=60 ? `${Math.floor(m/60)} hr${m%60?` ${m%60} min`:""}` : `${m} min`;
+function toISODate(v){
+  v = String(v||"").trim(); if (!v) return "";
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v); if (m) return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(v); if (m) { const y = m[3].length===2 ? "20"+m[3] : m[3]; return `${y}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`; }
+  const d = new Date(v); return isNaN(d) ? "" : d.toISOString().slice(0,10);
+}
+const fmtDate = iso => iso ? new Date(iso+"T12:00:00").toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short",year:"numeric"}) : "";
+const meetPlaceOf = r => r.meetPlace || "Palais Theatre forecourt, Lower Esplanade, St Kilda";
+const meetMinOf = r => r.meetTime ? toMin(r.meetTime) : (toMin(r.start)!=null ? toMin(r.start)-15 : null);
 const when = ts => new Date(ts).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 
 /* ---------- reading the Google Sheet ---------- */
@@ -98,7 +107,7 @@ function buildRides(rideRows, stopRows){
     const code = pick(r,"code").toUpperCase(), name = pick(r,"ride name");
     if (!code || !name) continue;
     const show = pick(r,"show in app"); if (show && !yes(show)) continue;
-    const kind = /^l/i.test(pick(r,"type")) ? "Long" : "Short";
+    const t = pick(r,"type"); const kind = /^l/i.test(t) ? "Long" : /^e/i.test(t) ? "Event" : "Short";
     rides.push({
       id: code.toLowerCase().replace(/[^a-z0-9-]/g,""), code, name, kind,
       start: toHHMM(pick(r,"kickstands")) || (kind==="Long" ? "08:30" : "09:00"),
@@ -106,6 +115,8 @@ function buildRides(rideRows, stopRows){
       roads: pick(r,"road surface"), hwy: pick(r,"faster roads"),
       notes: pick(r,"ride leader notes").split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
       mapsUrl: pick(r,"google maps link"), docUrl: pick(r,"google doc"),
+      meetPlace: pick(r,"meeting point"), meetTime: toHHMM(pick(r,"meet time")),
+      date: toISODate(pick(r,"date")), eventUrl: pick(r,"event page"),
       stops: (stopsBy[code]||[]).sort((a,b)=> (a.n-b.n) || (a.km-b.km))
     });
   }
@@ -146,18 +157,19 @@ function facts(r){
   const start = toMin(r.start);
   const gaps = fuels.map(f=>f.gap).concat(stops.length?[km-prev]:[]);
   return { stops, km, finish: last.time ? fmtT(last.time) : "", fuels, tail: km - prev, lunch, gaps,
-    longest: gaps.length ? Math.max(...gaps) : 0, meet: start!=null ? fmt(start-15) : "", startTxt: fmtT(r.start) };
+    longest: gaps.length ? Math.max(...gaps) : 0, meet: fmt(meetMinOf(r)), startTxt: fmtT(r.start) };
 }
+const ORDER = {Event:0, Short:1, Long:2};
 function sortRides(list){
-  return list.slice().sort((a,b)=> (a.kind===b.kind?0:a.kind==="Short"?-1:1) || String(a.code).localeCompare(String(b.code),undefined,{numeric:true}));
+  return list.slice().sort((a,b)=> ((ORDER[a.kind]??9)-(ORDER[b.kind]??9)) || String(a.date||"").localeCompare(String(b.date||"")) || String(a.code).localeCompare(String(b.code),undefined,{numeric:true}));
 }
-function mapsFromStops(stops, kind){
+function mapsFromStops(stops, kind, origin){
   const places = stops.map(s=>s.place.replace(/\s*\((finish|start)\)\s*$/i,"").trim()).filter(Boolean);
   if (!places.length) return "";
   const vic = p => /\bVIC$/i.test(p) ? p : p + " VIC";
-  const dest = kind==="Long" ? PALAIS : vic(places[places.length-1]);
+  const lastP = places[places.length-1]; const dest = /palais/i.test(lastP) ? PALAIS : vic(lastP);
   const way = places.slice(0,-1).slice(0,9).map(vic);
-  const q = new URLSearchParams({api:"1", origin:PALAIS, destination:dest, travelmode:"driving"});
+  const q = new URLSearchParams({api:"1", origin:origin ? vic(origin) : PALAIS, destination:dest, travelmode:"driving"});
   if (way.length) q.set("waypoints", way.join("|"));
   return "https://www.google.com/maps/dir/?"+q.toString().replace(/\+/g,"%20");
 }
@@ -175,24 +187,25 @@ function bindStatus(){ const b = $("#retry"); if (b) b.onclick = () => { SOURCE 
 /* ---------- home ---------- */
 function home(){
   document.title = "VCM Ride Book";
-  const groups = [["Short","Short rides","About 5 hours, finishing out of town"],["Long","Long rides","About 7 hours, back to the Palais"]];
+  const groups = [["Event","Club events","One-off club rides on a set date"],["Short","Short rides","About 5 hours, finishing out of town"],["Long","Long rides","About 7 hours, back to the Palais"]];
   let h = `<header class="mast"><div class="badge" aria-hidden="true">VCM</div><div class="mast-text"><h1>Ride Book</h1><p><span>Vespa Club of Melbourne</span><span>Rides ${esc(CFG.season||"")}</span></p></div>${SCOOTER}</header>
   <p class="intro">Sealed-road rides from the Palais Theatre, St Kilda, planned around Vespa pace and fuel range. Tap a ride for the schedule, fuel stops and the route in Google Maps.</p>
   ${statusLine()}
-  <div class="toolbar"><div class="seg" role="group" aria-label="Filter rides">${["all","Short","Long"].map(k=>`<button id="f-${k}" aria-pressed="${filter===k}" data-f="${k}">${k==="all"?"All":k}</button>`).join("")}</div>
+  <div class="toolbar"><div class="seg" role="group" aria-label="Filter rides">${["all",...(RIDES.some(r=>r.kind==="Event")?["Event"]:[]),"Short","Long"].map(k=>`<button id="f-${k}" aria-pressed="${filter===k}" data-f="${k}">${k==="all"?"All":k==="Event"?"Events":k}</button>`).join("")}</div>
   <div class="actions-row"><button class="btn primary small install${installEvt?" show":""}" id="install" type="button">Install app</button><a class="btn ghost small" href="#share">Share app</a><a class="btn ghost small" href="#help">Help</a></div></div>`;
   if (SOURCE.kind==="loading") h += `<p class="empty">Loading rides…</p>`;
   else if (!RIDES.length) h += `<div class="empty"><p><b>No rides to show.</b></p><p>Check your connection, or ask a ride coordinator to check the ride sheet.</p></div>`;
   for (const [k,title,sub] of groups){
     if (filter!=="all" && filter!==k) continue;
-    const list = sortRides(RIDES).filter(r=>r.kind===k);
+    const today = new Date().toLocaleDateString("en-CA");
+    const list = sortRides(RIDES).filter(r=>r.kind===k && !(r.date && r.date < today));
     if (!list.length) continue;
     h += `<div class="group"><h2>${title}</h2><span class="label">${sub}</span></div><div class="list">`;
     for (const r of list){
       const f = facts(r);
-      const fs = f.fuels.length ? f.fuels.map(x=>x.place.split(",")[0]).join(", ") : "No stop needed";
-      h += `<a class="card ${r.kind==="Long"?"long":""}" href="#${esc(r.id)}"><div class="code">${esc(r.code)}</div><div><h3>${esc(r.name)}</h3>
-      <div class="meta"><span class="mono">${f.km} km</span><span>${f.startTxt} – ${f.finish}</span>${f.lunch?`<span>Lunch: ${esc(f.lunch.place.split(",")[0])}</span>`:""}<span>Fuel: ${esc(fs)}</span></div></div><div class="chev" aria-hidden="true">›</div></a>`;
+      const fs = f.fuels.length ? f.fuels.map(x=>x.place.split(/[,(]/)[0].trim()).join(", ") : "No stop needed";
+      h += `<a class="card ${r.kind==="Long"?"long":r.kind==="Event"?"event":""}" href="#${esc(r.id)}"><div class="code">${esc(r.code)}</div><div><h3>${esc(r.name)}</h3>
+      <div class="meta">${r.date?`<span><b>${esc(fmtDate(r.date))}</b></span>`:""}<span class="mono">${f.km} km</span><span>${f.startTxt} – ${f.finish}</span>${f.lunch?`<span>Lunch: ${esc(f.lunch.place.split(/[,(]/)[0].trim())}</span>`:""}<span>Fuel: ${esc(fs)}</span></div></div><div class="chev" aria-hidden="true">›</div></a>`;
     }
     h += `</div>`;
   }
@@ -211,12 +224,12 @@ function strip(r, f){
   f.fuels.forEach((p,i)=>{ segs += `<div class="seg-gap" style="left:${pct(prev)};width:calc(${pct(p.km-prev)} - 4px);opacity:${i%2?0.6:1}"></div>`; prev=p.km; });
   segs += `<div class="seg-gap" style="left:${pct(prev)};width:${pct(f.km-prev)};opacity:${f.fuels.length%2?0.6:1}"></div>`;
   const mark = (km,cls,lab,top) => `<div class="mk ${cls}" style="left:${pct(km)}">${top?`<em>${esc(top)}</em>`:""}<i></i><span>${lab}</span></div>`;
-  mks += mark(0,"end","0","Palais");
-  f.fuels.forEach(p=>mks += mark(p.km,"fuel",p.km,p.place.split(",")[0]));
+  mks += mark(0,"end","0",r.meetPlace?"Start":"Palais");
+  f.fuels.forEach(p=>mks += mark(p.km,"fuel",p.km,p.place.split(/[,(]/)[0].trim()));
   if (f.lunch && f.lunch.km < f.km && !f.fuels.some(p=>Math.abs(p.km-f.lunch.km)<12)) mks += mark(f.lunch.km,"lunch",f.lunch.km,"Lunch");
-  mks += mark(f.km,"end",f.km,r.kind==="Long"?"Palais":"Finish");
+  mks += mark(f.km,"end",f.km,/palais/i.test((f.stops[f.stops.length-1]||{}).place||"")?"Palais":"Finish");
   let list = f.fuels.map(x=>`<li><span>Fill at <b>${esc(x.place)}</b></span><span class="mono">km ${x.km} · ${x.gap} km since last fill</span></li>`).join("");
-  list += `<li><span>${r.kind==="Long"?"Back at the Palais":"Finish"}</span><span class="mono">${f.tail} km since last fill</span></li>`;
+  list += `<li><span>${/palais/i.test((f.stops[f.stops.length-1]||{}).place||"")?"Back at the Palais":"Finish"}</span><span class="mono">${f.tail} km since last fill</span></li>`;
   return `<div class="strip"><div class="label">Distance between fills · longest ${f.longest} km${f.longest>100?" · over the 100 km guide":""}</div>
     <div class="track" aria-hidden="true"><div class="bar"></div>${segs}${mks}</div>
     <div class="legend"><span><b style="background:var(--fuel)"></b>Fuel stop</span><span><b style="background:var(--red)"></b>Lunch</span><span><b style="background:var(--acqua)"></b>One tank stint</span></div>
@@ -230,9 +243,9 @@ function ride(id){
   if (i<0) { if (SOURCE.kind!=="loading") $("#app").innerHTML = `<div class="top"><a class="back" href="#">‹ All rides</a></div><div class="hero"><h1>Ride not found</h1><p>This ride may have been renamed or removed from the ride book.</p></div>`; return; }
   const r = list[i], prev = list[(i+list.length-1)%list.length], next = list[(i+1)%list.length];
   const f = facts(r);
-  const url = r.mapsUrl || mapsFromStops(f.stops, r.kind);
+  const url = r.mapsUrl || mapsFromStops(f.stops, r.kind, r.meetPlace);
   document.title = `${r.code} ${r.name} · VCM Ride Book`;
-  const tl = [{time:fmt(toMin(r.start)-15),place:"Meet: Palais Theatre forecourt, Lower Esplanade, St Kilda",km:0,what:"Arrive with a full tank. Briefing and sign-on",stopMin:15,pre:true},
+  const tl = [{time:fmt(meetMinOf(r)),place:"Meet: "+meetPlaceOf(r),km:0,what:"Arrive with a full tank. Briefing and sign-on",stopMin:Math.max(0,(toMin(r.start)??0)-(meetMinOf(r)??0)),pre:true},
               {time:f.startTxt,place:"Kickstands up",km:0,what:"Depart",pre:true}]
     .concat(f.stops).map(s=>{
     const time = s.pre ? s.time : fmtT(s.time);
@@ -243,7 +256,7 @@ function ride(id){
   const checks = store.get("vcm-check-"+r.id) || {};
   $("#app").innerHTML = `
   <div class="top"><a class="back" href="#">‹ All rides</a><div class="navbtns"><a href="#${esc(prev.id)}" aria-label="Previous ride">‹ ${esc(prev.code)}</a><a href="#${esc(next.id)}" aria-label="Next ride">${esc(next.code)} ›</a></div></div>
-  <div class="hero"><div class="kind"><span class="pill">${esc(r.kind)} ride</span><span class="label">${esc(r.code)}</span></div>
+  <div class="hero"><div class="kind"><span class="pill">${r.kind==="Event"?"Club event":esc(r.kind)+" ride"}</span>${r.date?`<span class="label">${esc(fmtDate(r.date))}</span>`:""}<span class="label">${esc(r.code)}</span></div>
     <h1>${esc(r.name)}</h1><p>${esc(r.desc)}</p></div>
   ${f.longest>100?`<p class="warnbox">One stretch of this ride is ${f.longest} km without a planned fuel stop. Small-tank and classic Vespas should top up wherever they can.</p>`:""}
   <div class="stats">
@@ -254,7 +267,7 @@ function ride(id){
   </div>
   <div class="actions"><a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">Open route in Google Maps</a>
     <button class="btn ghost" id="qr-toggle" type="button" aria-expanded="false">QR</button></div>
-  <p class="hint">Meet at the Palais Theatre forecourt, Lower Esplanade, St Kilda.</p>
+  <p class="hint">Meet at ${esc(meetPlaceOf(r))}.</p>${r.eventUrl?`<p class="hint"><a class="linkbtn" href="${esc(r.eventUrl)}" target="_blank" rel="noopener">Event page on the club website</a> (sign up and latest changes)</p>`:""}
   <div class="qr" id="qr" hidden><div class="code-box" id="qr-code"></div><p>Hold this up at the briefing so riders can scan the route with their phone camera.</p></div>
   <section><h2>Schedule</h2><ol class="tl">${tl}</ol></section>
   <section><h2>Fuel plan</h2>${strip(r,f)}</section>

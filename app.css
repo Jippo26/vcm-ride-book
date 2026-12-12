@@ -187,3 +187,5 @@ h1,h2,h3{letter-spacing:-.01em}
 .share-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .share-note{color:var(--muted);font-size:14px;max-width:44ch;margin:0}
 .copied{color:var(--acqua-deep);font-weight:600;font-size:14px;min-height:1.4em;margin:0}
+
+.card.event .code{background:var(--ink);color:var(--bg);font-size:14px}
