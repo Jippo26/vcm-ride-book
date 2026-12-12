@@ -268,7 +268,7 @@ function ride(id){
   const checks = store.get("vcm-check-"+r.id) || {};
   $("#app").innerHTML = `
   <div class="top"><a class="back" href="#">‹ All rides</a><div class="navbtns"><a href="#${esc(prev.id)}" aria-label="Previous ride">‹ ${esc(prev.code)}</a><a href="#${esc(next.id)}" aria-label="Next ride">${esc(next.code)} ›</a></div></div>
-  ${photoOf(r)?`<figure class="photo"><img src="photos/${esc(photoOf(r).file)}" alt="${esc(photoOf(r).alt||"")}" width="1200" height="600"><figcaption>${esc(photoOf(r).alt||"")}${photoOf(r).alt?". ":""}Photo: <a href="${esc(photoOf(r).page)}" target="_blank" rel="noopener">${esc(photoOf(r).artist||"Wikimedia Commons")}</a>, ${esc(photoOf(r).license)}, cropped</figcaption></figure>`:""}
+  ${photoOf(r)?`<figure class="photo${photoOf(r).small?" small":""}"><img src="photos/${esc(photoOf(r).file)}" alt="${esc(photoOf(r).alt||"")}" width="1200" height="600"><figcaption>${esc(photoOf(r).alt||"")}${photoOf(r).alt?". ":""}Photo: <a href="${esc(photoOf(r).page)}" target="_blank" rel="noopener">${esc(photoOf(r).artist||"Wikimedia Commons")}</a>, ${esc(photoOf(r).license)}, cropped</figcaption></figure>`:""}
   <div class="hero"><div class="kind"><span class="pill">${r.kind==="Event"?"Club event":esc(r.kind)+" ride"}</span>${r.date?`<span class="label">${esc(fmtDate(r.date))}</span>`:""}<span class="label">${esc(r.code)}</span></div>
     <h1>${esc(r.name)}</h1><p>${esc(r.desc)}</p></div>
   ${f.longest>100?`<p class="warnbox">One stretch of this ride is ${f.longest} km without a planned fuel stop. Small-tank and classic Vespas should top up wherever they can.</p>`:""}

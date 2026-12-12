@@ -61,5 +61,34 @@
   "artist": "Mattinbgn",
   "license": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Loch_Main_Street.JPG"
+ },
+ "L4": {
+  "file": "l4.jpg",
+  "alt": "Yea township from the air",
+  "artist": "Ferylbob",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Yea_Township_from_the_air.jpg"
+ },
+ "L5": {
+  "file": "l5.jpg",
+  "alt": "Piper Street, Kyneton",
+  "artist": "Richard Hill",
+  "license": "CC BY 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:PiperStKyneton.jpg",
+  "small": true
+ },
+ "L6": {
+  "file": "l6.jpg",
+  "alt": "Main Street, Drouin",
+  "artist": "Melburnian",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Drouin_Main_Street.jpg"
+ },
+ "ATB": {
+  "file": "atb.jpg",
+  "alt": "Sorrento from the air, with the Searoad ferry at the pier",
+  "artist": "Bob Tan",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Aerial_panorama_of_Sorrento_with_the_SeaRoad_ferry_and_Sorrento_Pier._March_2023.jpg"
  }
 }
