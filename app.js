@@ -127,6 +127,9 @@ function buildRides(rideRows, stopRows){
 let RIDES = [], SOURCE = {kind:"loading"}, filter = "all", installEvt = null;
 try { filter = localStorage.getItem("vcm-filter") || "all"; } catch(e){}
 
+let PHOTOS = {};
+async function loadPhotos(){ try { PHOTOS = await (await fetch("photos/photos.json")).json(); } catch(e) { PHOTOS = {}; } }
+const photoOf = r => PHOTOS[String(r.code||"").toUpperCase()] || null;
 async function load(){
   const cached = store.get(CACHE_KEY);
   if (cached && cached.rides && cached.rides.length) { RIDES = cached.rides; SOURCE = {kind:"cache", at:cached.at}; route(true); }
@@ -205,7 +208,7 @@ function home(){
       const f = facts(r);
       const fs = f.fuels.length ? f.fuels.map(x=>x.place.split(/[,(]/)[0].trim()).join(", ") : "No stop needed";
       h += `<a class="card ${r.kind==="Long"?"long":r.kind==="Event"?"event":""}" href="#${esc(r.id)}"><div class="code">${esc(r.code)}</div><div><h3>${esc(r.name)}</h3>
-      <div class="meta">${r.date?`<span><b>${esc(fmtDate(r.date))}</b></span>`:""}<span class="mono">${f.km} km</span><span>${f.startTxt} – ${f.finish}</span>${f.lunch?`<span>Lunch: ${esc(f.lunch.place.split(/[,(]/)[0].trim())}</span>`:""}<span>Fuel: ${esc(fs)}</span></div></div><div class="chev" aria-hidden="true">›</div></a>`;
+      <div class="meta">${r.date?`<span><b>${esc(fmtDate(r.date))}</b></span>`:""}<span class="mono">${f.km} km</span><span>${f.startTxt} – ${f.finish}</span>${f.lunch?`<span>Lunch: ${esc(f.lunch.place.split(/[,(]/)[0].trim())}</span>`:""}<span>Fuel: ${esc(fs)}</span></div></div>${photoOf(r)?`<img class="thumb" src="photos/thumbs/${esc(photoOf(r).file)}" alt="" loading="lazy" width="72" height="72">`:`<div class="chev" aria-hidden="true">›</div>`}</a>`;
     }
     h += `</div>`;
   }
@@ -256,6 +259,7 @@ function ride(id){
   const checks = store.get("vcm-check-"+r.id) || {};
   $("#app").innerHTML = `
   <div class="top"><a class="back" href="#">‹ All rides</a><div class="navbtns"><a href="#${esc(prev.id)}" aria-label="Previous ride">‹ ${esc(prev.code)}</a><a href="#${esc(next.id)}" aria-label="Next ride">${esc(next.code)} ›</a></div></div>
+  ${photoOf(r)?`<figure class="photo"><img src="photos/${esc(photoOf(r).file)}" alt="${esc(photoOf(r).alt||"")}" width="1200" height="600"><figcaption>${esc(photoOf(r).alt||"")}${photoOf(r).alt?". ":""}Photo: <a href="${esc(photoOf(r).page)}" target="_blank" rel="noopener">${esc(photoOf(r).artist||"Wikimedia Commons")}</a>, ${esc(photoOf(r).license)}, cropped</figcaption></figure>`:""}
   <div class="hero"><div class="kind"><span class="pill">${r.kind==="Event"?"Club event":esc(r.kind)+" ride"}</span>${r.date?`<span class="label">${esc(fmtDate(r.date))}</span>`:""}<span class="label">${esc(r.code)}</span></div>
     <h1>${esc(r.name)}</h1><p>${esc(r.desc)}</p></div>
   ${f.longest>100?`<p class="warnbox">One stretch of this ride is ${f.longest} km without a planned fuel stop. Small-tank and classic Vespas should top up wherever they can.</p>`:""}
@@ -377,5 +381,5 @@ function route(force){
 window.addEventListener("hashchange", ()=>route(false));
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; const b = $("#install"); if (b) b.classList.add("show"); });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
-route(true);
+loadPhotos().then(()=>route(true));
 load();

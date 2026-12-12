@@ -1,0 +1,65 @@
+{
+ "S1": {
+  "file": "s1.jpg",
+  "alt": "Mountain ash and tree ferns along the Black Spur",
+  "artist": "Diliff",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Black_Spur,_Yarra_Ranges_NP,_Vic,_Australia_-_Diliff.jpg"
+ },
+ "S2": {
+  "file": "s2.jpg",
+  "alt": "Fern-lined creek in Kinglake National Park",
+  "artist": "Sandeepparekh9",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kinglake_National_Park.jpg"
+ },
+ "S3": {
+  "file": "s3.jpg",
+  "alt": "Main street of Warburton below Mount Little Joe",
+  "artist": "Mick Stanic",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Warburton_Main_Street.jpg"
+ },
+ "S4": {
+  "file": "s4.jpg",
+  "alt": "Cape Schanck lighthouse above Bass Strait",
+  "artist": "Stevenhoyk",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cape_Schanck_(Mornington_Peninsula)_-1.JPG"
+ },
+ "S5": {
+  "file": "s5.jpg",
+  "alt": "Gatehouse at Werribee Park Mansion",
+  "artist": "Philip Mallis from Melbourne",
+  "license": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Gatehouse_building_at_Werribee_Park_Mansion_(52123261211).jpg"
+ },
+ "S6": {
+  "file": "s6.jpg",
+  "alt": "View over the Macedon Ranges from Hanging Rock",
+  "artist": "Anne-Marie Steenbergen",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Hanging_Rock_2001-11-16_D1020015.jpg"
+ },
+ "L1": {
+  "file": "l1.jpg",
+  "alt": "Noojee trestle bridge",
+  "artist": "Mattinbgn (talk · contribs)",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Noojee_Trestle_Bridge_001.JPG"
+ },
+ "L2": {
+  "file": "l2.jpg",
+  "alt": "Ocean Beach Road, Sorrento",
+  "artist": "Kgbo",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Athenaeum_Theatre,_Ocean_Beach_Road,_Sorrento,_Victoria,_2018,_02.jpg"
+ },
+ "L3": {
+  "file": "l3.jpg",
+  "alt": "Main street of Loch",
+  "artist": "Mattinbgn",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Loch_Main_Street.JPG"
+ }
+}
