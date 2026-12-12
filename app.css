@@ -197,3 +197,10 @@ h1,h2,h3{letter-spacing:-.01em}
   box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--chrome-2)}
 .photo figcaption{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.4}
 .photo figcaption a{color:inherit}
+
+.more-links{display:grid;gap:8px;margin:8px 0 4px}
+.more-links .btn{font-size:15px;padding:11px 14px}
+
+.qr.big{grid-template-columns:1fr}
+.qr.big .code-box{width:min(100%,300px);min-height:0;justify-self:center}
+.qr.big .code-box svg{width:100%;height:auto}

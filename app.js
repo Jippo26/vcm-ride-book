@@ -163,6 +163,11 @@ function facts(r){
     longest: gaps.length ? Math.max(...gaps) : 0, meet: fmt(meetMinOf(r)), startTxt: fmtT(r.start) };
 }
 const ORDER = {Event:0, Short:1, Long:2};
+function parseLinks(v){
+  return String(v||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{
+    const m = /^(.*?)\s*\|\s*(https?:\/\/\S+)$/.exec(x); return m ? {label:m[1], url:m[2]} : {label:"", url:x};
+  }).filter(l=>/^https?:\/\//.test(l.url));
+}
 function sortRides(list){
   return list.slice().sort((a,b)=> ((ORDER[a.kind]??9)-(ORDER[b.kind]??9)) || String(a.date||"").localeCompare(String(b.date||"")) || String(a.code).localeCompare(String(b.code),undefined,{numeric:true}));
 }
@@ -246,7 +251,11 @@ function ride(id){
   if (i<0) { if (SOURCE.kind!=="loading") $("#app").innerHTML = `<div class="top"><a class="back" href="#">‹ All rides</a></div><div class="hero"><h1>Ride not found</h1><p>This ride may have been renamed or removed from the ride book.</p></div>`; return; }
   const r = list[i], prev = list[(i+list.length-1)%list.length], next = list[(i+1)%list.length];
   const f = facts(r);
-  const url = r.mapsUrl || mapsFromStops(f.stops, r.kind, r.meetPlace);
+  const LINKS = parseLinks(r.mapsUrl);
+  if (!LINKS.length) LINKS.push({label:"", url:mapsFromStops(f.stops, r.kind, r.meetPlace)});
+  const url = LINKS[0].url;
+  const linkLabel = l => l.label || (/plotaroute\.com/i.test(l.url) ? "Club route map (plotaroute)" : "Open route in Google Maps");
+  const hasPlot = LINKS.some(l=>/plotaroute\.com/i.test(l.url));
   document.title = `${r.code} ${r.name} · VCM Ride Book`;
   const tl = [{time:fmt(meetMinOf(r)),place:"Meet: "+meetPlaceOf(r),km:0,what:"Arrive with a full tank. Briefing and sign-on",stopMin:Math.max(0,(toMin(r.start)??0)-(meetMinOf(r)??0)),pre:true},
               {time:f.startTxt,place:"Kickstands up",km:0,what:"Depart",pre:true}]
@@ -269,10 +278,11 @@ function ride(id){
     <div><span class="label">Finish</span><b>${f.finish}</b></div>
     <div><span class="label">Distance</span><b>${f.km} km</b></div>
   </div>
-  <div class="actions"><a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">${/plotaroute\.com/i.test(url)?"Open route map (plotaroute)":"Open route in Google Maps"}</a>
+  <div class="actions"><a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">${esc(linkLabel(LINKS[0]))}</a>
     <button class="btn ghost" id="qr-toggle" type="button" aria-expanded="false">QR</button></div>
-  <p class="hint">Meet at ${esc(meetPlaceOf(r))}.</p>${/plotaroute\.com/i.test(url)?`<p class="hint">This is the club's official route map on plotaroute.com. On the map page you can follow the route with the Visorando app, or download it as a GPX file for a sat nav.</p>`:""}${r.eventUrl?`<p class="hint"><a class="linkbtn" href="${esc(r.eventUrl)}" target="_blank" rel="noopener">Event page on the club website</a> (sign up and latest changes)</p>`:""}
-  <div class="qr" id="qr" hidden><div class="code-box" id="qr-code"></div><p>Hold this up at the briefing so riders can scan the route with their phone camera.</p></div>
+  ${LINKS.length>1?`<div class="more-links">${LINKS.slice(1).map(l=>`<a class="btn ghost" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(linkLabel(l))}</a>`).join("")}</div>`:""}
+  <p class="hint">Meet at ${esc(meetPlaceOf(r))}.</p>${hasPlot?`<p class="hint">This is the club's official route map on plotaroute.com. On the map page you can follow the route with the Visorando app, or download it as a GPX file for a sat nav.</p>`:""}${r.eventUrl?`<p class="hint"><a class="linkbtn" href="${esc(r.eventUrl)}" target="_blank" rel="noopener">Event page on the club website</a> (sign up and latest changes)</p>`:""}
+  <div class="qr" id="qr" hidden><div class="code-box" id="qr-code"></div><p>Hold this up at the briefing so riders can scan the route with their phone camera.${LINKS.length>1?` This code opens: ${esc(linkLabel(LINKS[0]))}.`:""}</p></div>
   <section><h2>Schedule</h2><ol class="tl">${tl}</ol></section>
   <section><h2>Fuel plan</h2>${strip(r,f)}</section>
   ${r.lunch?`<section><h2>Lunch</h2><div class="panel"><p>${esc(r.lunch)}</p></div></section>`:""}
@@ -287,7 +297,7 @@ function ride(id){
     box.hidden = !box.hidden; tog.setAttribute("aria-expanded", String(!box.hidden));
     const el = $("#qr-code");
     if (!box.hidden && !el.hasChildNodes()) {
-      try { const qr = qrcode(0,"L"); qr.addData(url); qr.make(); el.innerHTML = qr.createSvgTag({cellSize:4, margin:2, scalable:true}); }
+      try { const qr = qrcode(0,"L"); qr.addData(url); qr.make(); el.innerHTML = qr.createSvgTag({cellSize:4, margin:2, scalable:true}); if (url.length > 250) box.classList.add("big"); }
       catch(e){ el.classList.add("err"); el.textContent = "QR code unavailable. Use the Google Maps button instead."; }
     }
   };
